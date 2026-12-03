@@ -1,37 +1,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { Coffee } from "@/entities/coffee/types/coffee.types";
 
-const coffees = [
-  {
-    id: "cappuccino",
-    name: "Cappuccino",
-    description: "Coffee 50% | Milk 50%",
-    price: "$8.50",
-    image: "/cappuccino.png",
-  },
-  {
-    id: "chai-latte",
-    name: "Chai Latte",
-    description: "Coffee 50% | Milk 50%",
-    price: "$8.50",
-    image: "/chai-latte.png",
-  },
-  {
-    id: "macchiato",
-    name: "Macchiato",
-    description: "Coffee 50% | Milk 50%",
-    price: "$8.50",
-    image: "/macchiato.png",
-  },
-  {
-    id: "espresso",
-    name: "Espresso",
-    description: "Coffee 50% | Milk 50%",
-    price: "$8.50",
-    image: "/expresso.png",
-  },
-];
+export const instant = false;
+
+async function getCoffee(id: string): Promise<Coffee | null> {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/coffee/${id}`,
+    {
+      cache: "no-store",
+    }
+  );
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch coffee");
+  }
+
+  return response.json();
+}
 
 export default async function OrderPage({
   params,
@@ -39,59 +30,69 @@ export default async function OrderPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const coffee = coffees.find((item) => item.id === id);
+  const coffee = await getCoffee(id);
 
   if (!coffee) {
     return (
-      <main className="min-h-screen bg-[#FFF9F1] flex flex-col items-center justify-center">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#FFF9F1]">
         <h1 className="font-playfair text-4xl text-[#603809]">
           Coffee Not Found
         </h1>
-        <Link href="/" className="mt-6 text-[#B8864B]">
-          Back to Home
+
+        <Link href="/menu" className="mt-6 text-[#B8864B]">
+          Back to Menu
         </Link>
       </main>
     );
   }
 
+  const imageSrc =
+    typeof coffee.image === "string" &&
+    (coffee.image.startsWith("/") ||
+      coffee.image.startsWith("https://") ||
+      coffee.image.startsWith("http://"))
+      ? coffee.image
+      : "/coffee_image.png";
+
   return (
-    <main className="min-h-screen bg-[#FFF9F1] px-6 pt-36 pb-20">
-      <div className="max-w-5xl mx-auto">
-        <Link href="/" className="text-[#B8864B] uppercase text-sm">
-          ← Back to Home
+    <main className="min-h-screen bg-[#FFF9F1] px-6 pb-20 pt-36">
+      <div className="mx-auto max-w-5xl">
+        <Link href="/menu" className="text-sm uppercase text-[#B8864B]">
+          ← Back to Menu
         </Link>
 
-        <div className="grid md:grid-cols-2 gap-12 items-center mt-10">
+        <div className="mt-10 grid items-center gap-12 md:grid-cols-2">
           <div className="relative h-[400px] bg-[#F1E9DF]">
             <Image
-              src={coffee.image}
+              src={imageSrc}
               alt={coffee.name}
               fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-contain p-8"
             />
           </div>
 
           <div>
-            <p className="text-[#B8864B] uppercase tracking-[4px] text-xs mb-4">
+            <p className="mb-4 text-xs uppercase tracking-[4px] text-[#B8864B]">
               Your Selection
             </p>
 
-            <h1 className="font-playfair text-5xl text-[#603809] mb-6">
+            <h1 className="mb-6 font-playfair text-5xl text-[#603809]">
               {coffee.name}
             </h1>
 
-            <p className="text-[#707070] mb-6">
+            <p className="mb-6 text-[#707070]">
               {coffee.description}
             </p>
 
             <p className="font-playfair text-3xl font-bold text-[#603809]">
-              {coffee.price}
+              ${coffee.price.toFixed(2)}
             </p>
 
             <div className="mt-10">
               <Link
                 href="/menu"
-                className="inline-block bg-[#603809] text-white px-8 py-4 hover:bg-[#B8864B] transition"
+                className="inline-block bg-[#603809] px-8 py-4 text-white transition hover:bg-[#B8864B]"
               >
                 Explore More Coffee
               </Link>

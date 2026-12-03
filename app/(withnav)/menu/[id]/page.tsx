@@ -2,62 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { Coffee } from "@/entities/coffee/types/coffee.types";
 
-interface Coffee {
-  id: string;
-  name: string;
-  description: string;
-  base_price: number;
-  subcategory: string;
-  temperature: string;
-  brew_method: string;
-  roast_level: string;
-  calories: number;
-  caffeine_mg: number;
-  in_stock: boolean;
-  featured: boolean;
-}
-
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const coffee = await getCoffee(id);
-
-  return {
-    title: coffee ? `${coffee.name} | Bean Scene` : "Coffee Not Found | Bean Scene",
-    description: coffee
-      ? coffee.description
-      : "This coffee product was not found.",
-  };
-}
-
-
-const coffeeImages: Record<string, string> = {
-  cof_001: "/expresso.png",
-  cof_002: "/coffee_bean.png",
-  cof_003: "/coffee-cup.png",
-  cof_004: "/Macchiato.png",
-  cof_005: "/Chai-Latte.png",
-  cof_006: "/cappuccino.png",
-  cof_007: "/cup_coffee1.png",
-  cof_008: "/cup_coffee2.png",
-  cof_009: "/coffee_blast.png",
-  cof_010: "/Macchiato.png",
-  cof_011: "/coffee_bean.png",
-  cof_012: "/coffee-cup.png",
-  cof_013: "/coffee-cup.png",
-  cof_014: "/coffe_blast2.png",
-  cof_015: "/Chai-Latte.png",
-  cof_016: "/cup.png",
-};
+export const instant = false;
 
 async function getCoffee(id: string): Promise<Coffee | null> {
   const response = await fetch(
-    `http://localhost:3000/api/coffee/${id}`,
+    `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/coffee/${id}`,
     { cache: "no-store" }
   );
 
@@ -72,6 +23,24 @@ async function getCoffee(id: string): Promise<Coffee | null> {
   return response.json();
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const coffee = await getCoffee(id);
+
+  return {
+    title: coffee
+      ? `${coffee.name} | Bean Scene`
+      : "Coffee Not Found | Bean Scene",
+    description: coffee
+      ? coffee.description
+      : "This coffee product was not found.",
+  };
+}
+
 export default async function CoffeeDetails({
   params,
 }: {
@@ -82,10 +51,11 @@ export default async function CoffeeDetails({
 
   if (!coffee) {
     return (
-      <main className="min-h-screen bg-[#F8F5F0] flex flex-col items-center justify-center">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#F8F5F0]">
         <h1 className="font-playfair text-4xl text-[#3B2418]">
           Coffee Not Found
         </h1>
+
         <Link href="/menu" className="mt-6 text-[#B8864B]">
           Back to Menu
         </Link>
@@ -93,20 +63,28 @@ export default async function CoffeeDetails({
     );
   }
 
+  const imageSrc =
+    typeof coffee.image === "string" &&
+    (coffee.image.startsWith("/") ||
+      coffee.image.startsWith("https://") ||
+      coffee.image.startsWith("http://"))
+      ? coffee.image
+      : "/coffee_image.png";
+
   return (
-    <main className="min-h-screen bg-[#F8F5F0] pt-36 pb-20 px-6">
-      <div className="max-w-6xl mx-auto">
+    <main className="min-h-screen bg-[#F8F5F0] px-6 pb-20 pt-36">
+      <div className="mx-auto max-w-6xl">
         <Link
           href="/menu"
-          className="text-[#B8864B] text-sm uppercase tracking-widest"
+          className="text-sm uppercase tracking-widest text-[#B8864B]"
         >
           ← Back to Menu
         </Link>
 
-        <div className="grid md:grid-cols-2 gap-16 items-center mt-10">
-          <div className="relative h-[450px] bg-[#F1E9DF] rounded-sm">
+        <div className="mt-10 grid items-center gap-16 md:grid-cols-2">
+          <div className="relative h-[450px] rounded-sm bg-[#F1E9DF]">
             <Image
-              src={coffeeImages[coffee.id] || "/coffee-cup.png"}
+              src={imageSrc}
               alt={coffee.name}
               fill
               className="object-contain p-10"
@@ -115,38 +93,33 @@ export default async function CoffeeDetails({
           </div>
 
           <div>
-            <p className="text-[#B8864B] uppercase tracking-[4px] text-xs mb-4">
-              {coffee.subcategory}
+            <p className="mb-4 text-xs uppercase tracking-[4px] text-[#B8864B]">
+              {coffee.category}
             </p>
 
-            <h1 className="font-playfair text-5xl text-[#3B2418] mb-6">
+            <h1 className="mb-6 font-playfair text-5xl text-[#3B2418]">
               {coffee.name}
             </h1>
 
-            <p className="text-[#8B7868] leading-8 mb-8">
+            <p className="mb-8 leading-8 text-[#8B7868]">
               {coffee.description}
             </p>
 
-            <p className="text-3xl font-semibold text-[#3B2418] mb-8">
-              ${coffee.base_price.toFixed(2)}
+            <p className="mb-8 text-3xl font-semibold text-[#3B2418]">
+              ${coffee.price.toFixed(2)}
             </p>
 
-            <div className="border-t border-[#E9DFD3] py-6 space-y-4 text-[#6F5A49]">
-              <p>Temperature: {coffee.temperature}</p>
-              <p>Brew Method: {coffee.brew_method}</p>
-              <p>Roast Level: {coffee.roast_level}</p>
-              <p>Calories: {coffee.calories}</p>
-              <p>Caffeine: {coffee.caffeine_mg} mg</p>
-              <p>
-                Availability: {coffee.in_stock ? "In Stock" : "Out of Stock"}
-              </p>
+            <div className="space-y-4 border-t border-[#E9DFD3] py-6 text-[#6F5A49]">
+              <p>Category: {coffee.category}</p>
+              <p>Product ID: {coffee.id}</p>
             </div>
 
-            {coffee.featured && (
-              <span className="inline-block mt-4 bg-[#B8864B] text-white text-xs uppercase tracking-widest px-4 py-2">
-                Featured Coffee
-              </span>
-            )}
+            <Link
+              href="/menu"
+              className="mt-6 inline-block bg-[#B8864B] px-8 py-3 text-xs uppercase tracking-widest text-white transition-colors hover:bg-[#3B2418]"
+            >
+              Back to Menu
+            </Link>
           </div>
         </div>
       </div>
